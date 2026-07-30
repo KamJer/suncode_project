@@ -1,15 +1,19 @@
 package pl.kamjer.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import pl.kamjer.entity.TabelaTestowa;
 import pl.kamjer.service.TabelaTestowaService;
+import pl.kamjer.validation.ValidColumn;
 
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/data")
 @CrossOrigin(origins = "http://localhost:5173")
+@Validated
 public class TabelaTestowaController {
 
     private final TabelaTestowaService service;
@@ -20,7 +24,7 @@ public class TabelaTestowaController {
 
     @GetMapping
     public ResponseEntity<List<TabelaTestowa>> getData(
-            @RequestParam String column,
+            @RequestParam @Valid @ValidColumn String column,
             @RequestParam String mode) {
 
         List<TabelaTestowa> result;

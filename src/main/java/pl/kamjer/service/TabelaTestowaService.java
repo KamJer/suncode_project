@@ -53,7 +53,7 @@ public class TabelaTestowaService {
     }
 
     private void validateColumn(String column) {
-        if (!possibleColumns.contains(column)) {
+        if (column == null || !possibleColumns.contains(column)) {
             throw new IllegalArgumentException("Nieprawidłowa nazwa kolumny: " + column +
                     ". Dozwolone: " + possibleColumns);
         }
