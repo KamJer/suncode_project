@@ -1,29 +1,61 @@
 package pl.kamjer.service;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.metamodel.Attribute;
 import org.springframework.stereotype.Service;
 import pl.kamjer.entity.TabelaTestowa;
-import pl.kamjer.repository.TabelaTestowaRepository;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class TabelaTestowaService {
 
-    private final TabelaTestowaRepository repository;
+    private Set<String> possibleColumns;
 
-    public TabelaTestowaService(TabelaTestowaRepository repository) {
-        this.repository = repository;
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @PostConstruct
+    void initColumns() {
+        possibleColumns = entityManager.getMetamodel()
+                .entity(TabelaTestowa.class)
+                .getAttributes()
+                .stream()
+                .map(Attribute::getName)
+                .filter(name -> !name.equals("id"))
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     public List<TabelaTestowa> findDuplicates(String column) {
-        return repository.findAllByColumnDuplicates(column);
+        validateColumn(column);
+        String sql = "SELECT * FROM tabela_testowa WHERE " + column + " IN (" +
+                "SELECT " + column + " FROM tabela_testowa GROUP BY " + column +
+                " HAVING COUNT(*) > 1)";
+        return entityManager.createNativeQuery(sql, TabelaTestowa.class)
+                .getResultList();
     }
 
     public List<TabelaTestowa> findUnique(String column) {
-        return repository.findAllByColumnUnique(column);
+        validateColumn(column);
+        String sql = "SELECT * FROM tabela_testowa WHERE " + column + " IN (" +
+                "SELECT " + column + " FROM tabela_testowa GROUP BY " + column +
+                " HAVING COUNT(*) = 1)";
+        return entityManager.createNativeQuery(sql, TabelaTestowa.class)
+                .getResultList();
     }
 
     public List<String> getAvailableColumns() {
-        return List.of("kolumna1", "kolumna2", "kolumna3", "kolumna4");
+        return List.copyOf(possibleColumns);
+    }
+
+    private void validateColumn(String column) {
+        if (!possibleColumns.contains(column)) {
+            throw new IllegalArgumentException("Nieprawidłowa nazwa kolumny: " + column +
+                    ". Dozwolone: " + possibleColumns);
+        }
     }
 }
